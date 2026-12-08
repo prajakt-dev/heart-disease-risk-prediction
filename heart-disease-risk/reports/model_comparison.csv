@@ -1,0 +1,4 @@
+,roc_auc,pr_auc,threshold,recall,precision,f2,brier
+Logistic Regression,0.831,0.3483,0.085,0.7907,0.2208,0.5215,0.0694
+Random Forest,0.8336,0.3494,0.11,0.7642,0.2322,0.524,0.0691
+Hist Gradient Boosting,0.8346,0.3474,0.09,0.7926,0.2212,0.5227,0.069

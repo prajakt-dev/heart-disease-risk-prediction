@@ -1,0 +1,70 @@
+{
+  "rows_after_dedupe": 301717,
+  "prevalence": 0.0903528803481408,
+  "best_model": "Hist Gradient Boosting",
+  "threshold": 0.09,
+  "test_metrics": {
+    "roc_auc": 0.8346423950318511,
+    "pr_auc": 0.34740513153779684,
+    "threshold": 0.09,
+    "recall": 0.7926143311323062,
+    "precision": 0.2212437709058639,
+    "f2": 0.522657635865183,
+    "brier": 0.0690214009058494
+  },
+  "all_models": {
+    "Logistic Regression": {
+      "roc_auc": 0.8309786469637369,
+      "pr_auc": 0.34834005694749903,
+      "threshold": 0.08499999999999999,
+      "recall": 0.7906578625580827,
+      "precision": 0.22078808987229392,
+      "f2": 0.521468434465628,
+      "brier": 0.06939304034417693
+    },
+    "Random Forest": {
+      "roc_auc": 0.8336014424518288,
+      "pr_auc": 0.3494378331889385,
+      "threshold": 0.10999999999999999,
+      "recall": 0.7642455368060651,
+      "precision": 0.2321521432285863,
+      "f2": 0.5240299158198343,
+      "brier": 0.06909863213122926
+    },
+    "Hist Gradient Boosting": {
+      "roc_auc": 0.8346423950318511,
+      "pr_auc": 0.34740513153779684,
+      "threshold": 0.09,
+      "recall": 0.7926143311323062,
+      "precision": 0.2212437709058639,
+      "f2": 0.522657635865183,
+      "brier": 0.0690214009058494
+    }
+  },
+  "gains": {
+    "top_10pct": 0.41257031058938615,
+    "top_20pct": 0.623624358033749,
+    "top_30pct": 0.7649792125213989,
+    "top_50pct": 0.9183174370261677
+  },
+  "confusion_matrix": [
+    [
+      29761,
+      11408
+    ],
+    [
+      848,
+      3241
+    ]
+  ],
+  "top_permutation_features": {
+    "AgeCategory": 0.1372,
+    "GenHealth": 0.0384,
+    "Sex": 0.0202,
+    "Stroke": 0.0136,
+    "Smoking": 0.0038,
+    "Race": 0.0037,
+    "Diabetic": 0.0029,
+    "KidneyDisease": 0.002
+  }
+}
