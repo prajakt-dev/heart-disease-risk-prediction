@@ -1,78 +1,115 @@
-# Heart Disease Risk Prediction (CDC BRFSS 2020)
+# Heart Disease Risk Prediction
 
-End-to-end machine learning project: data cleaning → EDA → model comparison → threshold tuning for an imbalanced target → explainability → saved model → Streamlit demo app.
+**Can a few simple answers about your age, health and lifestyle tell us who is more likely to have heart disease?**
 
-> **Disclaimer:** educational project built on self-reported survey data. It is not a medical device and not a diagnosis tool.
+This is an end-to-end machine learning project built on a real CDC health survey with over 300,000 responses. It goes from messy data to a trained model and a small web app where you can try it yourself.
 
-## 1. Problem statement
-Given a person's lifestyle, demographics and self-reported health conditions, estimate the probability that they have been diagnosed with coronary heart disease or a heart attack, and flag high-risk people for screening.
+> This is a learning project built on self-reported survey data. It is **not** a medical tool and it does not diagnose anything.
 
-## 2. Data
-- Source: [Personal Key Indicators of Heart Disease (Kaggle)](https://www.kaggle.com/datasets/kamilpytlak/personal-key-indicators-of-heart-disease), derived from the CDC Behavioral Risk Factor Surveillance System 2020.
-- 319,795 rows, 17 features + target `HeartDisease`. No missing values.
-- **18,078 duplicate rows** removed → 301,717 rows used.
-- Target is **imbalanced**: 9.0% positive. Always predicting "No" gives 91% accuracy, so accuracy is not used.
+---
 
-## 3. Method
-| Step | What I did | Why |
-|---|---|---|
-| Split | Stratified 70 / 15 / 15 (train / validation / test) | Threshold is chosen on validation, test is touched once |
-| Encoding | Ordinal for `AgeCategory` and `GenHealth`, binary for Yes/No, one-hot for `Race`, `Diabetic`, `Sex`, scaling for numerics | Preserves natural order of age and health |
-| Models | Logistic Regression, Random Forest, Histogram Gradient Boosting | Linear baseline vs tree ensembles |
-| Imbalance | **Threshold tuning** (maximise F2 on validation) instead of class weights | Keeps predicted probabilities calibrated; F2 weights recall higher, which suits screening |
-| Metrics | ROC-AUC, PR-AUC, recall, precision, Brier score, calibration, gains | Appropriate for a 9% positive class |
-| Explainability | Permutation importance + logistic-regression odds ratios | Model-agnostic and interpretable |
+## What this project does
 
-## 4. Results (held-out test set, 45,258 rows)
-| Model | ROC-AUC | PR-AUC | Recall | Precision |
-|---|---|---|---|---|
-| Logistic Regression | 0.831 | 0.348 | 0.79 | 0.22 |
-| Random Forest | 0.834 | 0.349 | 0.76 | 0.23 |
-| **Hist Gradient Boosting (final)** | **0.835** | 0.347 | **0.79** | 0.22 |
+I took the CDC's 2020 health survey (BRFSS) and asked one question: given someone's answers, can we estimate whether they have been told they have heart disease?
 
-- PR-AUC baseline (random guessing) is 0.09, so the model is about **3.8x better than chance**.
-- At the chosen threshold (0.09) the model catches **79% of heart-disease cases**, with 22% precision (about 2.4x the 9% base rate). That trade-off is deliberate for a screening use case.
-- **Gains:** screening only the highest-risk 20% of people finds **62%** of all cases; the top 30% finds **77%**.
-- The three models are statistically tied. I chose Gradient Boosting because it is tiny (0.4 MB vs ~70 MB for the Random Forest) and fast. Calibration plot shows predicted probabilities track observed rates.
+Along the way I:
 
-## 5. Key insights
-- **Age is the dominant driver.** Heart disease prevalence rises from 0.7% (18-24) to 23.2% (80+). It is the top permutation-importance feature by a wide margin.
-- **Self-rated general health is the second strongest signal**: 34.1% prevalence for "Poor" vs 2.5% for "Excellent".
-- Prior **stroke** (36.4% vs 7.9%), **kidney disease** (29.3% vs 8.2%), **diabetes** (22.0% vs 6.9%) and **difficulty walking** (22.6% vs 6.7%) are strongly associated.
+- cleaned the data (and found 18,078 duplicate rows hiding in the "cleaned" file)
+- explored what actually separates people with and without heart disease
+- trained and compared three models
+- dealt with a very unbalanced target (only about 9% of people have heart disease)
+- checked *why* the model makes its predictions, not just how accurate it is
+- wrapped the final model in a simple Streamlit app
+
+## The tricky part: imbalanced data
+
+Only 9 out of every 100 people in the data have heart disease. A model that just says "no heart disease" for everybody would be 91% accurate and completely useless.
+
+So I ignored accuracy and looked at ROC-AUC, precision-recall and recall instead. I also tuned the decision threshold on a separate validation set, aiming to catch as many real cases as possible, the way a screening test would.
+
+## Results
+
+Tested on 45,258 people the model had never seen:
+
+| Model | ROC-AUC | Recall | Precision |
+|---|---|---|---|
+| Logistic Regression | 0.831 | 0.79 | 0.22 |
+| Random Forest | 0.834 | 0.76 | 0.23 |
+| **Gradient Boosting (final)** | **0.835** | **0.79** | **0.22** |
+
+In plain words:
+
+- The final model catches about **79% of people who have heart disease**.
+- The price is false alarms. Only about 1 in 5 people it flags actually has heart disease (still about 2.4 times better than picking people at random).
+- If you screened only the **top 20% highest-risk people**, you would find about **62% of all cases**.
+- All three models score almost the same, which tells me the limit is the information in the survey, not the algorithm. I picked Gradient Boosting because its saved file is tiny (0.4 MB, versus about 70 MB for the Random Forest).
+
+![ROC and precision-recall curves](reports/figures/05_roc_pr_curves.png)
+
+## What I found in the data
+
+- **Age matters most.** Heart disease goes from under 1% of people aged 18-24 to over 23% of people aged 80 and above.
+- **How people rate their own health is a strong signal.** 34% of people who say their health is "Poor" have heart disease, compared with 2.5% of those who say "Excellent".
+- Past **stroke**, **kidney disease**, **diabetes** and **difficulty walking** are all strongly linked to heart disease.
 - Men report heart disease more often than women (11.3% vs 7.0%).
-- BMI and sleep time show only weak differences between groups.
-- Several features (e.g. `AlcoholDrinking`, `PhysicalActivity`, `SkinCancer`) add almost no predictive value once the others are known.
+- BMI and hours of sleep barely differ between the two groups.
 
-## 6. Limitations (read before presenting)
-- **Self-reported, cross-sectional survey data.** The model finds associations in people who already report disease; it does not predict future events and says nothing about causation.
-- Some features (general health, difficulty walking, physical-health days) may partly be *consequences* of heart disease, not only risk factors.
-- Low precision means many false alarms; real deployment would need clinical validation.
-- `Sex` and `Race` appear in the data; any real use would require a fairness audit.
-- Ceiling is ~0.83-0.84 ROC-AUC with these 17 features; all three model families land there, which suggests the limit is the data, not the algorithm.
+![Heart disease rate by age and class balance](reports/figures/01_target_and_age.png)
 
-## 7. How to run
+![What the model relies on most](reports/figures/08_permutation_importance.png)
+
+## Things to keep in mind
+
+I want to be upfront about what this model can and can't say:
+
+- The data is **self-reported** and taken at a single point in time. The model finds patterns in people who already report heart disease. It does not predict who will get it in the future, and it does not prove causes.
+- Some features, like "difficulty walking" or "days of poor physical health", may partly be *results* of heart disease rather than causes.
+- With 22% precision, many flagged people would be false alarms. Real use would need medical validation.
+- The data includes sex and race. Anything real would need a proper fairness check first.
+
+## Run it yourself
+
+1. Clone this repo and download the dataset from [Kaggle](https://www.kaggle.com/datasets/kamilpytlak/personal-key-indicators-of-heart-disease).
+2. Put the CSV at `data/raw/heart_2020_cleaned.csv`.
+3. Open a terminal in the project folder and run:
+
 ```bash
-python -m venv .venv && .venv\Scripts\activate        # Windows (use source .venv/bin/activate on Mac/Linux)
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # Mac / Linux
+
 pip install -r requirements.txt
-# put the CSV at data/raw/heart_2020_cleaned.csv
-python src/train.py          # ~2 min: figures -> reports/figures, model -> models/, metrics -> reports/metrics.json
-streamlit run app.py         # interactive demo
-```
-`src/train.py` uses `# %%` cell markers, so in VS Code you can also run it cell by cell like a notebook.
-
-## 8. Project structure
-```
-data/raw/            dataset (not committed)
-src/pipeline.py      preprocessing + model definitions
-src/train.py         EDA, training, evaluation, explainability, saving
-app.py               Streamlit demo
-models/              saved sklearn pipeline + tuned threshold
-reports/             metrics.json, model_comparison.csv, figures/
+python src/train.py             # takes about 2 minutes
+streamlit run app.py            # opens the demo app
 ```
 
-## 9. Ideas to extend (good talking points)
-- Add XGBoost / LightGBM and Optuna hyper-parameter tuning.
-- SHAP explanations for individual predictions.
-- Subgroup fairness analysis (by sex, race, age).
-- Deploy on Streamlit Community Cloud and link it in the README.
-- Cost-sensitive threshold: choose the cut-off from an assumed cost of a missed case vs a false alarm.
+`src/train.py` is split into `# %%` cells, so in VS Code you can also run it step by step like a notebook.
+
+## Project structure
+
+```
+src/pipeline.py     data cleaning, encoding and model definitions
+src/train.py        EDA, training, evaluation and explainability
+app.py              Streamlit demo app
+models/             saved model and tuned threshold
+reports/            metrics and all the charts
+data/raw/           put the dataset here (not included in the repo)
+```
+
+## Tools used
+
+Python, pandas, NumPy, scikit-learn, matplotlib, seaborn, Streamlit
+
+## What I would add next
+
+- XGBoost or LightGBM with Optuna for hyperparameter tuning
+- SHAP explanations for individual predictions
+- A fairness check across sex, race and age groups
+- Deploying the app online
+
+## About me
+
+I'm Prajakt Wele, a B.Tech student in Artificial Intelligence and Data Science.
+GitHub: [prajakt-dev](https://github.com/prajakt-dev) | LinkedIn: [prajakt-wele](https://www.linkedin.com/in/prajakt-wele)
+
+Feedback and suggestions are welcome.
